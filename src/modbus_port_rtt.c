@@ -45,6 +45,9 @@ MB_WEAK void * mb_port_rtu_open(const mb_backend_param_t *param)//打开, 成功
     struct serial_configure cfg = RT_SERIAL_CONFIG_DEFAULT;
     cfg.baud_rate = param->rtu.baudrate;
     cfg.parity = param->rtu.parity;
+    cfg.rx_bufsz = 512;
+    cfg.tx_bufsz = 512;
+    cfg.dma_ping_bufsz = 512;
     if (rt_device_control(dev, RT_DEVICE_CTRL_CONFIG, &cfg) < 0)
     {
         LOG_E("device (%s) config fail.", name);
