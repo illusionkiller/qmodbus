@@ -15,7 +15,7 @@
 
 static void mb_slave_pdu_deal_read_coils(mb_inst_t *hinst, mb_pdu_t *pdu)
 {
-    if ((hinst->cb == NULL) || (hinst->cb->read_coil == NULL))
+    if ((hinst->cb == NULL) || ((hinst->cb->read_coils == NULL) && (hinst->cb->read_coil == NULL)))
     {
         pdu->exc.ec = MODBUS_EC_SLAVE_OR_SERVER_FAILURE;
         pdu->exc.fc = MODBUS_FC_EXCEPT_MAKE(pdu->exc.fc);
@@ -25,6 +25,21 @@ static void mb_slave_pdu_deal_read_coils(mb_inst_t *hinst, mb_pdu_t *pdu)
     u16 addr = pdu->rd_req.addr;
     int nb = pdu->rd_req.nb;
     memset(hinst->datas, 0, sizeof(hinst->datas));
+    if (hinst->cb->read_coils != NULL)
+    {
+        int rst = hinst->cb->read_coils(addr, nb, hinst->datas);
+        if (rst < 0)
+        {
+            pdu->exc.ec = -rst;
+            pdu->exc.fc = MODBUS_FC_EXCEPT_MAKE(pdu->exc.fc);
+            return;
+        }
+
+        pdu->rd_rsp.dlen = (nb + 7) / 8;
+        pdu->rd_rsp.pdata = hinst->datas;
+        return;
+    }
+
     for (int i=0; i<nb; i++)
     {
         u8 bit;
@@ -177,7 +192,7 @@ static void mb_slave_pdu_deal_write_reg(mb_inst_t *hinst, mb_pdu_t *pdu)
 
 static void mb_slave_pdu_deal_write_coils(mb_inst_t *hinst, mb_pdu_t *pdu)
 {
-    if ((hinst->cb == NULL) || (hinst->cb->write_coil == NULL))
+    if ((hinst->cb == NULL) || ((hinst->cb->write_coils == NULL) && (hinst->cb->write_coil == NULL)))
     {
         pdu->exc.ec = MODBUS_EC_SLAVE_OR_SERVER_FAILURE;
         pdu->exc.fc = MODBUS_FC_EXCEPT_MAKE(pdu->exc.fc);
@@ -187,6 +202,18 @@ static void mb_slave_pdu_deal_write_coils(mb_inst_t *hinst, mb_pdu_t *pdu)
     u16 addr = pdu->wr_req.addr;
     int nb = pdu->wr_req.nb;
     u8 *pbits = pdu->wr_req.pdata;
+    if (hinst->cb->write_coils != NULL)
+    {
+        int rst = hinst->cb->write_coils(addr, nb, pbits);
+        if (rst < 0)
+        {
+            pdu->exc.ec = -rst;
+            pdu->exc.fc = MODBUS_FC_EXCEPT_MAKE(pdu->exc.fc);
+            return;
+        }
+        return;
+    }
+
     for (int i=0; i<nb; i++)
     {
         u8 bit = mb_bitmap_get(pbits, i);
@@ -438,6 +465,8 @@ const mb_cb_table_t mb_cb_table = {
     .read_disc = mb_port_read_disc,      //读离散量输入
     .read_coil = mb_port_read_coil,      //读线圈
     .write_coil = mb_port_write_coil,    //写线圈
+    .read_coils = mb_port_read_coils,    //读多个线圈
+    .write_coils = mb_port_write_coils,  //写多个线圈
     .read_input = mb_port_read_input,    //读输入寄存器
     .read_hold = mb_port_read_hold,      //读保持寄存器
     .write_hold = mb_port_write_hold,    //写保持寄存器
@@ -457,11 +486,11 @@ void mb_slave_fsm(mb_inst_t *hinst)
 {
     MB_ASSERT(hinst != NULL);
 
-    if (mb_connect(hinst) < 0)//连接失败, 延时返回
-    {
-        mb_port_delay_ms(1000);
-        return;
-    }
+    // if (mb_connect(hinst) < 0)//连接失败, 延时返回
+    // {
+    //     mb_port_delay_ms(1000);
+    //     return;
+    // }
 
     int rlen = mb_recv(hinst, hinst->buf, sizeof(hinst->buf));
     if (rlen <= 0)

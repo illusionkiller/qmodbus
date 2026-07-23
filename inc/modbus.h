@@ -28,6 +28,8 @@ typedef enum{
 
 typedef int (*mb_read_bit_t)(u16 addr, u8 *pbit);//读bit位, 返回: 0-成功, -2-地址错误
 typedef int (*mb_write_bit_t)(u16 addr, u8 bit);//写bit位, 返回: 0-成功, -2-地址错误, -4-设备故障
+typedef int (*mb_read_bits_t)(u16 addr, int nb, u8 *pbits);//读多个bit位, 返回: 0-成功, -2-地址错误
+typedef int (*mb_write_bits_t)(u16 addr, int nb, const u8 *pbits);//写多个bit位, 返回: 0-成功, -2-地址错误, -4-设备故障
 typedef int (*mb_read_reg_t)(u16 addr, u16 *pval);//读16位寄存器, 返回 : 0-成功, -2-地址错误
 typedef int (*mb_write_reg_t)(u16 addr, u16 val);//写16位寄存器, 返回 : 0-成功, -2-地址错误, -3-值非法, -4-设备故障
 typedef int (*mb_mask_write_t)(u16 addr, u16 mask_and, u16 mask_or);//屏蔽写寄存器, 返回 : 0-成功, -2-地址错误, -3-值非法, -4-设备故障
@@ -36,6 +38,8 @@ typedef struct{
     mb_read_bit_t   read_disc;  //读离散量输入
     mb_read_bit_t   read_coil;  //读线圈
     mb_write_bit_t  write_coil; //写线圈
+    mb_read_bits_t  read_coils; //读多个线圈
+    mb_write_bits_t write_coils;//写多个线圈
     mb_read_reg_t   read_input; //读输入寄存器
     mb_read_reg_t   read_hold;  //读保持寄存器
     mb_write_reg_t  write_hold; //写保持寄存器

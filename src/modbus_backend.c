@@ -73,7 +73,7 @@ static mb_backend_t *mb_backend_create_tcp(const mb_backend_param_tcp_t *tcp)//�
 #ifdef MB_USING_SOCK_BACKEND
 static const mb_backend_ops_t mb_port_sock_ops = 
 {
-    NULL,
+    mb_port_tcp_open,
     mb_port_tcp_close,
     mb_port_tcp_read,
     mb_port_tcp_write,
@@ -90,7 +90,7 @@ static mb_backend_t *mb_backend_create_sock(const mb_backend_param_sock_t *sock)
         backend->ops = &mb_port_sock_ops;
         backend->ack_tmo_ms = MB_BKD_ACK_TMO_MS_DEF;
         backend->byte_tmo_ms = MB_BKD_BYTE_TMO_MS_DEF;
-        backend->hinst = (void *)(sock->fd);
+        backend->hinst = NULL;
     }
     
     return(backend);
@@ -265,7 +265,7 @@ int mb_backend_read(mb_backend_t *backend, u8 *buf, int bufsize)//从后端读�
                 break;
             }
         }
-        mb_port_delay_ms(2);
+        mb_port_delay_ms(1);
     }
     return(pos);
 }
